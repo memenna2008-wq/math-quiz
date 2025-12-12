@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Math Quiz App</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/framer-motion/dist/framer-motion.umd.js"></script>
+  <script src="https://unpkg.com/lucide-react/dist/lucide-react.js"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="min-h-screen bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center p-6">
+  <div id="root"></div>
+
+  <script>
+    const { useState, useEffect } = React;
+    const { motion, AnimatePresence } = window['framer-motion'];
+
+    function MathQuizApp() {
+      const [question, setQuestion] = useState("");
+      const [answer, setAnswer] = useState(null);
+      const [userInput, setUserInput] = useState("");
+      const [streak, setStreak] = useState(0);
+      const [maxStreak, setMaxStreak] = useState(0);
+      const [strikes, setStrikes] = useState(0);
+      const [timeLeft, setTimeLeft] = useState(60);
+      const [gameOver, setGameOver] = useState(false);
+      const [started, setStarted] = useState(false);
+      const [darkMode, setDarkMode] = useState(false);
+
+      const generateQuestion = (difficulty) => {
+        const maxNum = 20 + difficulty * 10;
+        let q, a;
+
+        if (difficulty < 4) {
+          const ops = ["+", "-", "×", "square", "sqrt"];
+          const op = ops[Math.floor(Math.random() * ops.length)];
+          const x = Math.floor(Math.random() * maxNum) + 1;
+          const y = Math.floor(Math.random() * maxNum) + 1;
+
+          if (op === "+") {
+            q = `${x} + ${y} =`;
+            a = x + y;
+          } else if (op === "-") {
+            q = `${x} - ${y} =`;
+            a = x - y;
+          } else if (op === "×") {
+            q = `${x} × ${y} =`;
+            a = x * y;
+          } else if (op === "square") {
+            q = `${x}² =`;
+            a = x * x;
+          } else if (op === "sqrt") {
+            q = `√${x * x} =`;
+            a = x;
+          }
+        } else if (difficulty < 8) {
+          const x = Math.floor(Math.random() * maxNum) + 1;
+          const y = Math.floor(Math.random() * maxNum) + 1;
+          const z = Math.floor(Math.random() * maxNum) + 1;
+
+          const ops = [
+            { eq: `${x} + ${y} - ${z} =`, val: x + y - z },
+            { eq: `${x} × ${y} + ${z} =`, val: x * y + z },
+            { eq: `${x} + ${y} × ${z} =`, val: x + y * z },
+            { eq: `${x}² - ${y} =`, val: x * x - y },
+          ];
+
+          const c = ops[Math.floor(Math.random() * ops.length)];
+          q = c.eq;
+          a = c.val;
+        } else {
+          const x = Math.floor(Math.random() * maxNum) + 1;
+          const y = Math.floor(Math.random() * maxNum) + 1;
+          const z = Math.floor(Math.random() * maxNum) + 1;
+          const w = Math.floor(Math.random() * maxNum) + 1;
+
+          const ops = [
+            { eq: `${x} + ${y} × ${z} - ${w} =`, val: x + y * z - w },
+            { eq: `${x} × ${y} - ${z} + ${w} =`, val: x * y - z + w },
+            { eq: `${x}² + ${y} - ${z} =`, val: x * x + y - z },
+            { eq: `√${x * x} + ${y} × ${z} =`, val: x + y * z }
+          ];
+
+          const c = ops[Math.floor(Math.random() * ops.length)];
+          q = c.eq;
+          a = c.val;
+        }
+
+        setQuestion(q);
+        setAnswer(a);
+      };
+
+      const startGame = () => {
+        setStarted(true);
+        generateQuestion(0);
+      };
+
+      const submitAnswer = () => {
+        if (!started || gameOver) return;
+        const num = Number(userInput);
+        const difficulty = Math.floor(streak / 3);
+        if (num === answer) {
+          const newStreak = streak + 1;
+          setStreak(newStreak);
+          setMaxStreak(Math.max(maxStreak, newStreak));
+          generateQuestion(difficulty);
+        } else {
+          const newStrikes = strikes + 1;
+          setStrikes(newStrikes);
+          setStreak(0);
+          if (newStrikes >= 3) setGameOver(true);
+        }
+        setUserInput("");
+      };
+
+      return React.createElement(
+        'div',
+        { className: "w-full max-w-xl bg-white rounded-2xl p-6 shadow-2xl" },
+        !started ? (
+          React.createElement('button', { onClick: startGame, className: "w-full bg-indigo-600 text-white p-4 rounded-xl" }, 'Start Game')
+        ) : gameOver ? (
+          React.createElement('div', { className: "text-center" },
+            React.createElement('h2', { className: "text-3xl text-red-600 font-bold" }, 'Game Over'),
+            React.createElement('p', null, `Highest Streak: ${maxStreak}`),
+            React.createElement('button', { className: "w-full bg-gray-800 text-white p-3 rounded-xl", onClick: () => location.reload() }, 'Restart')
+          )
+        ) : (
+          [
+            React.createElement('div', { key: 'stats', className: "flex justify-between mb-4 text-lg font-bold" },
+              `Streak: ${streak}`, `Strikes: ${strikes}/3`, `Time: ${timeLeft}s`
+            ),
+            React.createElement('div', { key: 'q', className: "text-3xl text-center font-bold mb-4" }, question),
+            React.createElement('input', {
+              key: 'input',
+              className: "w-full p-3 border rounded-xl mb-4",
+              type: "number",
+              value: userInput,
+              onChange: e => setUserInput(e.target.value)
+            }),
+            React.createElement('button', { key: 'btn', onClick: submitAnswer, className: "w-full bg-indigo-600 text-white p-4 rounded-xl" }, 'Submit')
+          ]
+        )
+      );
+    }
+
+    ReactDOM.render(React.createElement(MathQuizApp), document.getElementById('root'));
+  </script>
+</body>
+</html>
